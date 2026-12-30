@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Colemak layout explorer</title>
+<meta name="claude:search" content="Interactive map of a Colemak DH split keyboard layout with Miryoku-style layers, for a Charybdis with trackball and a Corne. Click a layer key to see what the other keys become, search for an action such as copy or volume, or enter text and watch which keys to press. Pink page with a large drawn keyboard. Also a keymap viewer, keyboard cheat sheet or layer diagram.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ff9fc6,#43102f);--ink:light-dark(#2b1230,#ffd9e8);--low:light-dark(#fff,#2b0a20);--case:light-dark(#2b1230,#1a0714);--key:light-dark(#fff,#f7dce8);--edge:light-dark(#d9b7c9,#b98aa2);--kink:#2b1230;--mod:#ffd3e3;--lay:#ffe37a;--hot:#e5281c;--line:light-dark(#2b123033,#ffd9e833)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1{font:600 clamp(32px,4.6vw,50px)/1.05 Fredoka,"Trebuchet MS",sans-serif;margin:0}
+h2{font:600 28px/1.1 Fredoka,"Trebuchet MS",sans-serif;margin:0 0 12px}h3{font-size:19px;font-weight:600;margin:0 0 4px}p{margin:0;max-width:66ch}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:center}
+.pick,.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.pick button,.tabs button,.chips button,.go{min-height:44px;padding:6px 16px;border-radius:22px;border:2px solid var(--ink);background:none;font-weight:500}
+.pick [aria-pressed=true],.tabs [aria-pressed=true],.go{background:var(--ink);color:var(--bg)}
+.tabs{margin-top:18px}
+#say{min-height:3.1em;margin:16px 0 14px;font-size:20px;line-height:1.35;max-width:none}#say b{font-weight:600}
+.case{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,56px)}
+.half{background:var(--case);border-radius:28px;padding:26px 16px 20px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 7px;align-content:start;box-shadow:0 10px 0 #0003}
+.k{position:relative;top:var(--y);height:64px;border:0;border-radius:11px;background:var(--key);color:var(--kink);box-shadow:0 5px 0 var(--edge);padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:14px;font-weight:500;text-align:center;transition:transform .08s}
+.k.big b{font-size:23px;font-weight:600}.k b{font-weight:500}.k small{font-size:13px;font-weight:400}
+.k.mod{background:var(--mod)}.k.lay{background:var(--lay);box-shadow:0 5px 0 #c9a93a}
+.k.nil{background:#fff1;color:#ffffffb0;box-shadow:none}
+.k.hit{background:#ffb3a8}
+.k.hold,.k.tap{background:var(--hot);color:#fff;box-shadow:none;transform:translateY(5px)}
+.k.hold{outline:3px dashed #fff;outline-offset:-6px}
+.th{margin-top:14px}
+.ball{grid-column:3/6;justify-self:center;width:104px;height:104px;margin-top:8px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ff9d8c,var(--hot) 55%,#8f120b);box-shadow:0 0 0 8px #0006;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:500}
+.low{background:var(--low)}.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px)}
+label{display:block;margin-bottom:8px}
+input{width:100%;height:50px;border:2px solid var(--ink);border-radius:14px;background:none;padding:0 14px;font-size:18px}
+.row{display:flex;gap:8px}.row input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{border-width:1px;padding:4px 12px;min-width:44px}.chips .on{background:var(--hot);border-color:var(--hot);color:#fff}
+#res{list-style:none;margin:10px 0 0;padding:0;max-height:330px;overflow:auto}
+#res button{width:100%;min-height:48px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:8px 4px;align-items:center}#res button:hover{background:var(--line)}#res b{font-weight:600}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:24px clamp(24px,4vw,56px)}
+@media(max-width:900px){.case{grid-template-columns:1fr;max-width:620px;margin:auto}.k{height:58px}.half{padding:20px 12px 18px}}
+@media(max-width:720px){.two,.three{grid-template-columns:1fr}}
+@media(max-width:480px){.half{gap:8px 5px;padding-inline:8px;margin-inline:-6px}.k{font-size:13px;letter-spacing:-.02em}.ball{width:88px;height:88px}}
+@media(prefers-reduced-motion:reduce){.k{transition:none}}
+</style></head><body>
+<main>
+<section class="band"><div class="in">
+<div class="top"><h1>My Colemak layout</h1><div class="pick" id="pick" role="group" aria-label="Keyboard"></div></div>
+<div class="tabs" id="tabs" role="group" aria-label="Layers"></div>
+<p id="say" aria-live="polite"></p>
+<div class="case" id="case"></div>
+</div></section>
+<section class="band low"><div class="in two">
+<div><h2>Find an action</h2><label for="q">Search every layer</label><input id="q" type="search" value="copy" autocomplete="off"><ul id="res"></ul></div>
+<div><h2>See how to type it</h2><label for="txt">Enter some text, then play it or pick a character</label>
+<div class="row"><input id="txt" value="Hallå där, 2027!" maxlength="60" autocomplete="off"><button class="go" id="play">Play</button></div><div class="chips" id="chips"></div></div>
+</div></section>
+<section class="band"><div class="in three">
+<div><h3>Letters that double as modifiers</h3><p>Home row keys type letters when tapped. Held, they are Super, Alt, Ctrl and Shift, mirrored on both hands. Fast overlapping presses stay letters.</p></div>
+<div><h3>å, ä and ö on their own keys</h3><p>They repeat when held. The keyboard guesses Windows, macOS or Linux when plugged in. If it guesses wrong, hold the top-left key and tap Å.</p></div>
+<div><h3>Layers live under your thumbs</h3><p>Yellow keys open a layer while you hold them. The left-hand column and the Q and Z keys do the same for coding shortcuts. Function keys open only on the Corne: no Charybdis key leads to that layer.</p></div>
+</div></section>
+</main>
+<script>{
+const MAPS={
+"Charybdis":{
+ BASE:["MO(MISC)","LT(BROWSE,KC_Q)","KC_W","KC_F","KC_P","KC_B","KC_J","KC_L","KC_U","KC_Y","KC_QUOT","DE_AO","MO(CODE)","LGUI_T(KC_A)","LALT_T(KC_R)","LCTL_T(KC_S)","LSFT_T(KC_T)","KC_G","KC_M","LSFT_T(KC_N)","LCTL_T(KC_E)","LALT_T(KC_I)","LGUI_T(KC_O)","DE_AE","MO(EDIT)","LT(DEBUG,KC_Z)","KC_X","KC_C","KC_D","KC_V","KC_K","KC_H","KC_COMM","KC_DOT","KC_SLSH","DE_OE","LT(MEDIA,KC_ESC)","LT(NAV,KC_SPC)","LT(MOUSE,KC_TAB)","LT(SYM,KC_ENT)","LT(NUM,KC_BSPC)"],
+ NAV:["U_NA","QK_BOOT","U_NA","U_NA","U_NA","U_NA","U_RDO","U_PST","U_CPY","U_CUT","U_UND","U_NA","U_NA","KC_LGUI","KC_LALT","KC_LCTL","KC_LSFT","U_NA","KC_CAPS","KC_LEFT","KC_DOWN","KC_UP","KC_RGHT","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","U_NA","KC_INS","KC_HOME","KC_PGDN","KC_PGUP","KC_END","U_NA","U_NA","U_NA","U_NA","KC_ENT","KC_BSPC"],
+ MOUSE:["U_NA","QK_BOOT","U_NA","U_NA","U_NA","U_NA","U_RDO","U_PST","U_CPY","U_CUT","U_UND","U_NA","U_NA","KC_LGUI","KC_LALT","KC_LCTL","KC_LSFT","U_NA","U_NU","KC_MS_L","KC_MS_D","KC_MS_U","KC_MS_R","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","U_NA","U_NU","KC_WH_L","KC_WH_D","KC_WH_U","KC_WH_R","U_NA","U_NA","U_NA","U_NA","KC_BTN1","KC_BTN2"],
+ MEDIA:["U_NA","QK_BOOT","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","U_REF","U_NA","U_NA","U_NA","U_NA","KC_LGUI","KC_LALT","KC_LCTL","KC_LSFT","U_NA","KC_CAPS","U_NAB","U_INC","KC_VOLU","U_NAF","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","U_NA","U_NU","U_NU","U_NU","U_NU","U_NU","U_NA","U_NA","U_NA","U_NA","KC_MPLY","KC_MUTE"],
+ NUM:["U_NA","KC_LBRC","KC_7","KC_8","KC_9","KC_RBRC","U_NA","U_NA","U_NA","U_NA","QK_BOOT","U_NA","U_NA","KC_SCLN","KC_4","KC_5","KC_6","KC_EQL","U_NA","KC_LSFT","KC_LCTL","KC_LALT","KC_LGUI","U_NA","U_NA","KC_GRV","KC_1","KC_2","KC_3","KC_BSLS","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","KC_DOT","KC_0","KC_MINS","U_NA","U_NA"],
+ SYM:["U_NA","KC_LCBR","KC_AMPR","KC_ASTR","KC_LPRN","KC_RCBR","U_NA","U_NA","U_NA","U_NA","QK_BOOT","U_NA","U_NA","KC_COLN","KC_DLR","KC_PERC","KC_CIRC","KC_PLUS","U_NA","KC_LSFT","KC_LCTL","KC_LALT","KC_LGUI","U_NA","U_NA","KC_TILD","KC_EXLM","KC_AT","KC_HASH","KC_PIPE","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","KC_LPRN","KC_RPRN","KC_UNDS","U_NA","U_NA"],
+ FUN:["U_NA","KC_F12","KC_F7","KC_F8","KC_F9","KC_PSCR","U_NA","U_NA","U_NA","U_NA","QK_BOOT","U_NA","U_NA","KC_F11","KC_F4","KC_F5","KC_F6","KC_SCRL","U_NA","KC_LSFT","KC_LCTL","KC_LALT","KC_LGUI","U_NA","U_NA","KC_F10","KC_F1","KC_F2","KC_F3","KC_PAUS","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","KC_APP","KC_SPC","KC_TAB","U_NA","U_NA"],
+ MISC:["U_NA","U_STG","U_USG","C(KC_G)","C(S(KC_P))","C(KC_GRV)","U_NA","U_NA","U_NA","U_NA","U_NA","UC_NEXT","U_NA","C(KC_B)","C(KC_BSLS)","C(KC_EQL)","C(KC_MINS)","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","C(S(KC_LBRC))","C(S(KC_RBRC))","A(KC_F12)","U_REF","U_INC","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","U_NAB","U_NAF","U_NA","U_NA","U_NA"],
+ DEBUG:["U_NA","KC_F10","KC_F11","U_RSM","U_NA","U_TBP","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_NA","U_NA","U_REF","U_INC","U_NA","U_TBP","KC_F10","KC_F11","KC_F5","TO(BASE)","TO(BASE)","U_NA","U_NA","KC_F10","KC_F11","U_RSM","U_RFS","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NAB","U_NAF","U_NTB","U_BLD","U_RUN"],
+ CODE:["U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","KC_F2","C(KC_DOT)","C(KC_SPC)","C(KC_R)","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_NA","U_NAB","U_NAF","U_NTBW","U_RFS","U_NAF","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_UCT","U_CTB","U_CLS","U_VBF","U_VBFF"],
+ EDIT:["U_NA","C(KC_D)","S(A(KC_DOWN))","A(KC_UP)","A(KC_DOWN)","C(S(KC_K))","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","C(KC_A)","U_AFD","U_FND","U_FIL","U_RPLC","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_CPY","U_CUT","U_PST","U_COM","U_FOR","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_UND","U_RDO","U_SAV","U_SAVA","TO(BASE)"],
+ BROWSE:["U_NA","U_NA","U_NTB","U_CTB","U_UCT","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_NA","KC_F5","U_NAB","U_NAF","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NP","U_NP","U_SRC","TO(BASE)","TO(BASE)"]},
+"Corne":{
+ BASE:["MO(MISC)","LT(BROWSE,KC_Q)","KC_W","KC_F","KC_P","KC_B","KC_J","KC_L","KC_U","KC_Y","KC_QUOT","DE_AO","MO(CODE)","LGUI_T(KC_A)","LALT_T(KC_R)","LCTL_T(KC_S)","LSFT_T(KC_T)","KC_G","KC_M","LSFT_T(KC_N)","LCTL_T(KC_E)","LALT_T(KC_I)","LGUI_T(KC_O)","DE_AE","MO(EDIT)","LT(DEBUG,KC_Z)","KC_X","KC_C","KC_D","KC_V","KC_K","KC_H","KC_COMM","KC_DOT","KC_SLSH","DE_OE","LT(MEDIA,KC_ESC)","LT(NAV,KC_SPC)","LT(MOUSE,KC_TAB)","LT(SYM,KC_ENT)","LT(NUM,KC_BSPC)","LT(FUN,KC_DEL)"],
+ NAV:["U_NA","QK_BOOT","U_NA","U_NA","U_NA","U_NA","U_RDO","U_PST","U_CPY","U_CUT","U_UND","U_NA","U_NA","KC_LGUI","KC_LALT","KC_LCTL","KC_LSFT","U_NA","KC_CAPS","KC_LEFT","KC_DOWN","KC_UP","KC_RGHT","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","U_NA","KC_INS","KC_HOME","KC_PGDN","KC_PGUP","KC_END","U_NA","U_NA","U_NA","U_NA","KC_ENT","KC_BSPC","KC_DEL"],
+ MOUSE:["U_NA","QK_BOOT","U_NA","U_NA","U_NA","U_NA","U_RDO","U_PST","U_CPY","U_CUT","U_UND","U_NA","U_NA","KC_LGUI","KC_LALT","KC_LCTL","KC_LSFT","U_NA","U_NU","KC_MS_L","KC_MS_D","KC_MS_U","KC_MS_R","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","U_NA","U_NU","KC_WH_L","KC_WH_D","KC_WH_U","KC_WH_R","U_NA","U_NA","U_NA","U_NA","KC_BTN1","KC_BTN3","KC_BTN2"],
+ MEDIA:["U_NA","QK_BOOT","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","U_REF","U_NA","U_NA","U_NA","U_NA","KC_LGUI","KC_LALT","KC_LCTL","KC_LSFT","U_NA","KC_CAPS","U_NAB","U_INC","KC_VOLU","U_NAF","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","U_NA","U_NU","U_NU","U_NU","U_NU","U_NU","U_NA","U_NA","U_NA","U_NA","KC_MSTP","KC_MPLY","KC_MUTE"],
+ NUM:["U_NA","KC_LBRC","KC_7","KC_8","KC_9","KC_RBRC","U_NA","U_NA","U_NA","U_NA","QK_BOOT","U_NA","U_NA","KC_SCLN","KC_4","KC_5","KC_6","KC_EQL","U_NA","KC_LSFT","KC_LCTL","KC_LALT","KC_LGUI","U_NA","U_NA","KC_GRV","KC_1","KC_2","KC_3","KC_BSLS","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","KC_DOT","KC_0","KC_MINS","U_NA","U_NA","U_NA"],
+ SYM:["U_NA","KC_LCBR","KC_AMPR","KC_ASTR","KC_LPRN","KC_RCBR","U_NA","U_NA","U_NA","U_NA","QK_BOOT","U_NA","U_NA","KC_COLN","KC_DLR","KC_PERC","KC_CIRC","KC_PLUS","U_NA","KC_LSFT","KC_LCTL","KC_LALT","KC_LGUI","U_NA","U_NA","KC_TILD","KC_EXLM","KC_AT","KC_HASH","KC_PIPE","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","KC_LPRN","KC_RPRN","KC_UNDS","U_NA","U_NA","U_NA"],
+ FUN:["U_NA","KC_F12","KC_F7","KC_F8","KC_F9","KC_PSCR","U_NA","U_NA","U_NA","U_NA","QK_BOOT","U_NA","U_NA","KC_F11","KC_F4","KC_F5","KC_F6","KC_SCRL","U_NA","KC_LSFT","KC_LCTL","KC_LALT","KC_LGUI","U_NA","U_NA","KC_F10","KC_F1","KC_F2","KC_F3","KC_PAUS","U_NA","U_NA","U_NA","KC_ALGR","U_NA","U_NA","KC_APP","KC_SPC","KC_TAB","U_NA","U_NA","U_NA"],
+ MISC:["U_NA","U_STG","U_USG","C(KC_G)","C(S(KC_P))","C(KC_GRV)","U_NA","U_NA","U_NA","U_NA","U_NA","UC_NEXT","U_NA","C(KC_B)","C(KC_BSLS)","C(KC_EQL)","C(KC_MINS)","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","C(S(KC_LBRC))","C(S(KC_RBRC))","A(KC_F12)","U_REF","U_INC","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","U_NAB","U_NAF","U_NA","U_NA","U_NA","U_NA"],
+ DEBUG:["U_NA","KC_F10","KC_F11","U_RSM","U_NA","U_TBP","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_NA","U_NA","U_REF","U_INC","U_NA","U_TBP","KC_F10","KC_F11","KC_F5","TO(BASE)","TO(BASE)","U_NA","U_NA","KC_F10","KC_F11","U_RSM","U_RFS","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NAB","U_NAF","U_NTB","U_BLD","U_RUN","U_DBG"],
+ CODE:["U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","KC_F2","C(KC_DOT)","C(KC_SPC)","C(KC_R)","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_NA","U_NAB","U_NAF","U_NTBW","U_RFS","U_NAF","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_UCT","U_CTB","U_CLS","U_NAB","U_VBF","U_VBFF"],
+ EDIT:["U_NA","C(KC_D)","S(A(KC_DOWN))","A(KC_UP)","A(KC_DOWN)","C(S(KC_K))","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","C(KC_A)","U_AFD","U_FND","U_FIL","U_RPLC","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_CPY","U_CUT","U_PST","U_COM","U_FOR","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_UND","U_RDO","U_SAV","U_SAVA","TO(BASE)","TO(BASE)"],
+ BROWSE:["U_NA","U_NA","U_NTB","U_CTB","U_UCT","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_NA","KC_F5","U_NAB","U_NAF","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NA","U_NA","U_NA","U_NA","U_NA","U_NA","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","TO(BASE)","U_NP","U_NP","U_SRC","TO(BASE)","TO(BASE)","TO(BASE)"]}};
+const NAMES={BASE:'Letters',NAV:'Navigation',MOUSE:'Mouse',MEDIA:'Media',NUM:'Numbers',SYM:'Symbols',FUN:'Function keys',MISC:'Workspace',DEBUG:'Debug',CODE:'Code',EDIT:'Edit',BROWSE:'Browser'};
+const SHORT={NAV:'Nav',MOUSE:'Mouse',MEDIA:'Media',NUM:'Num',SYM:'Sym',FUN:'Fn',MISC:'Work',DEBUG:'Debug',CODE:'Code',EDIT:'Edit',BROWSE:'Web'};
+const MOD={LGUI:'Super',LALT:'Alt',LCTL:'Ctrl',LSFT:'Shift',ALGR:'AltGr'};
+// token: [label, what it does, shortcut sent]
+const T={KC_SPC:['Space'],KC_TAB:['Tab'],KC_ESC:['Esc','Escape'],KC_ENT:['Enter'],KC_BSPC:['Bksp','Backspace'],KC_DEL:['Del','Delete'],
+DE_AO:['Å'],DE_AE:['Ä'],DE_OE:['Ö'],QK_BOOT:['Flash','Restart into flashing mode'],
+U_RDO:['Redo','Redo','Ctrl+Y'],U_PST:['Paste','Paste','Ctrl+V'],U_CPY:['Copy','Copy','Ctrl+C'],U_CUT:['Cut','Cut','Ctrl+X'],U_UND:['Undo','Undo','Ctrl+Z'],
+KC_CAPS:['Caps','Caps lock'],KC_LEFT:['←','Arrow left'],KC_DOWN:['↓','Arrow down'],KC_UP:['↑','Arrow up'],KC_RGHT:['→','Arrow right'],KC_INS:['Ins','Insert'],KC_HOME:['Home','Home'],KC_END:['End','End'],KC_PGDN:['PgDn','Page down'],KC_PGUP:['PgUp','Page up'],
+KC_MS_L:['Ptr ←','Move pointer left'],KC_MS_D:['Ptr ↓','Move pointer down'],KC_MS_U:['Ptr ↑','Move pointer up'],KC_MS_R:['Ptr →','Move pointer right'],KC_WH_L:['Scrl ←','Scroll left'],KC_WH_D:['Scrl ↓','Scroll down'],KC_WH_U:['Scrl ↑','Scroll up'],KC_WH_R:['Scrl →','Scroll right'],
+KC_BTN1:['Left click'],KC_BTN2:['Right click'],KC_BTN3:['Mid click','Middle click'],U_NAB:['Back','Navigate back','Mouse button 4'],U_NAF:['Fwd','Navigate forward','Mouse button 5'],
+KC_VOLU:['Vol +','Volume up'],KC_MPLY:['Play','Play or pause'],KC_MUTE:['Mute','Mute sound'],KC_MSTP:['Stop','Stop playback'],
+KC_PSCR:['PrtSc','Print screen'],KC_SCRL:['ScrLk','Scroll lock'],KC_PAUS:['Pause','Pause'],KC_APP:['Menu','Context menu'],
+U_STG:['Stage','Stage changes'],U_USG:['Un-stage','Unstage changes'],'C(KC_G)':['Go line','Go to line','Ctrl+G'],'C(S(KC_P))':['Cmds','Command palette','Ctrl+Shift+P'],'C(KC_GRV)':['Term','Open terminal','Ctrl+`'],UC_NEXT:['ÅÄÖ mode','Switch how å, ä and ö are typed: Windows, macOS, Linux'],
+'C(KC_B)':['Side bar','Toggle sidebar','Ctrl+B'],'C(KC_BSLS)':['Split','Split editor','Ctrl+\\'],'C(KC_EQL)':['Zoom +','Zoom in','Ctrl+='],'C(KC_MINS)':['Zoom −','Zoom out','Ctrl+-'],'C(S(KC_LBRC))':['Fold','Fold code','Ctrl+Shift+['],'C(S(KC_RBRC))':['Un-fold','Unfold code','Ctrl+Shift+]'],'A(KC_F12)':['Peek','Peek definition','Alt+F12'],U_REF:['Refs','Find references','Shift+F12'],U_INC:['Go def','Go to definition','F12'],
+U_RSM:['Re-sume','Resume debugging','Ctrl+Shift+Alt+F5'],U_TBP:['Break point','Toggle breakpoint','F9'],U_RFS:['Re-load','Refresh','F5'],U_NTB:['New','New tab or window','Ctrl+N'],U_BLD:['Build','Build','Ctrl+Shift+B'],U_RUN:['Run','Run without debugging','Ctrl+F5'],U_DBG:['Debug','Start debugging','F5'],
+'C(KC_DOT)':['Quick fix','Quick fix','Ctrl+.'],'C(KC_SPC)':['Sug-gest','Show suggestions','Ctrl+Space'],'C(KC_R)':['Ctrl R','Ctrl+R shortcut','Ctrl+R'],U_NTBW:['New tab','New browser tab','Ctrl+T'],U_UCT:['Re-open','Reopen closed tab','Ctrl+Shift+T'],U_CTB:['Close tab','Close tab','Ctrl+F4'],U_CLS:['Quit','Close the app','Alt+F4'],U_VBF:['Vim-ium','Vimium shortcut','Shift+Alt+Q'],U_VBFF:['Vim. alt','Alternate Vimium shortcut','Shift+Alt+W'],
+'C(KC_D)':['Next match','Select next match','Ctrl+D'],'S(A(KC_DOWN))':['Dupe ↓','Copy line down','Shift+Alt+Down'],'A(KC_UP)':['Line ↑','Move line up','Alt+Up'],'A(KC_DOWN)':['Line ↓','Move line down','Alt+Down'],'C(S(KC_K))':['Del line','Delete line','Ctrl+Shift+K'],'C(KC_A)':['All','Select all','Ctrl+A'],U_AFD:['Find all','Find in all files','Ctrl+Shift+F'],U_FND:['Find','Find','Ctrl+F'],U_FIL:['Open file','Find a file by name','Ctrl+P'],U_RPLC:['Re-place','Find and replace','Ctrl+H'],U_COM:['// line','Toggle comment','Ctrl+/'],U_FOR:['For-mat','Format document','Shift+Alt+F'],U_SAV:['Save','Save','Ctrl+S'],U_SAVA:['Save all','Save all files'],U_SRC:['Search','Search in a new tab','Ctrl+T'],
+'TO(BASE)':['abc','Return to letters']};
+const DBG={KC_F10:['Step over','Step over','F10'],KC_F11:['Step in','Step into','F11'],KC_F5:['Run','Start or continue','F5']};
+const CH={QUOT:"'",COMM:',',DOT:'.',SLSH:'/',LBRC:'[',RBRC:']',SCLN:';',EQL:'=',GRV:'`',BSLS:'\\',MINS:'-',LCBR:'{',RCBR:'}',AMPR:'&',ASTR:'*',LPRN:'(',RPRN:')',COLN:':',DLR:'$',PERC:'%',CIRC:'^',PLUS:'+',TILD:'~',EXLM:'!',AT:'@',HASH:'#',PIPE:'|',UNDS:'_'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),$=i=>document.getElementById(i);
+function look(t,layer){ // one keymap token -> what to draw
+  let m;
+  if(/^U_N[APU]$/.test(t))return{nil:1,l:'',d:'Nothing on this layer'};
+  if(m=t.match(/^MO\((\w+)\)$/))return{l:SHORT[m[1]],d:'',go:m[1]};
+  if(m=t.match(/^LT\((\w+),(\w+)\)$/))return{...look(m[2],layer),go:m[1]};
+  if(m=t.match(/^(\w+)_T\((\w+)\)$/))return{...look(m[2],layer),mod:MOD[m[1]]};
+  if(m=t.match(/^KC_(LGUI|LALT|LCTL|LSFT|ALGR)$/))return{l:MOD[m[1]],d:MOD[m[1]]+' key',ismod:1};
+  const x=(layer=='DEBUG'&&DBG[t])||(layer=='CODE'&&t=='KC_F2'&&['Re-name','Rename symbol','F2'])||(layer=='BROWSE'&&t=='KC_F5'&&T.U_RFS)||T[t];
+  if(x)return{l:x[0],d:x[1]||x[0],s:x[2],abc:t=='TO(BASE)',big:/^[ÅÄÖ←↓↑→]$/.test(x[0]),ch:{DE_AO:'å',DE_AE:'ä',DE_OE:'ö',KC_SPC:' '}[t]};
+  const n=t.replace('KC_',''),c=CH[n]||n;return{l:c,d:/^F\d/.test(c)?c+' key':c,big:c.length<3,ch:c.length==1?c.toLowerCase():undefined}}
+let kb,layer,holds,taps,msg,L,opener,idx,timer,step=-1;
+const left=i=>i<36?i%12<6:i<39;
+const base=i=>L.BASE[i],nm=i=>{const k=base(i);return k.go&&!k.d?['the top-left key','the middle-left key','the bottom-left key'][i/12|0]:/^[a-z]$/.test(k.ch||'')?k.l:k.d};
+function load(name){kb=name;L={};opener={};for(const n in MAPS[kb])L[n]=MAPS[kb][n].map(t=>look(t,n));
+  L.BASE.forEach((k,i)=>{if(k.go)opener[k.go]=i});
+  idx={};for(const n of['BASE','NUM','SYM'])L[n].forEach((k,i)=>{if(k.ch&&!(k.ch in idx))idx[k.ch]=[n,i]});
+  try{localStorage.kb=kb}catch{}}
+const intro=()=>layer=='BASE'?'Click a <b>yellow key</b> to open its layer, or any key to see what it does. Keys you press on your own keyboard light up here too.':`<b>${NAMES[layer]}</b>: hold <b>${esc(nm(opener[layer]))}</b>, then tap a key.`;
+function show(n,h=[],p=[],m){layer=n;holds=n=='BASE'?h:[opener[n],...h];taps=p;msg=m||intro();draw()}
+function keyHTML(k,i){const b=base(i),held=holds.includes(i),x=held&&layer!='BASE'?b:k;
+  const cls=['k',i>35&&'th',x.big&&'big',x.nil&&'nil',(x.abc)&&'nil',(x.ismod)&&'mod',x.go&&layer=='BASE'&&'lay',held&&'hold',taps.includes(i)&&'tap',hits.has(layer+i)&&'hit'].filter(Boolean).join(' ');
+  const col=i<36?i%12:-1,y=col<0?0:[10,10,2,-6,0,4][col<6?col:11-col];
+  const sub=held?'hold':layer=='BASE'?(x.mod||(x.go&&x.d?SHORT[x.go]:'')):'';
+  const pos=i>35?`grid-column:${i<39?i-32:i-38};`:'';
+  return`<button class="${cls}" data-i="${i}" style="${pos}--y:${y}px" aria-label="${esc((x.d||NAMES[x.go]+' layer')+(sub?', '+sub:''))}"><b>${esc(x.l).replace(/-(?=[a-z])/g,'\u00ad')}</b>${sub?`<small>${sub}</small>`:''}</button>`}
+let hits=new Set();
+function draw(){
+  $('pick').innerHTML=Object.keys(MAPS).map(n=>`<button data-kb="${n}" aria-pressed="${n==kb}">${n}</button>`).join('');
+  $('tabs').innerHTML=Object.keys(NAMES).filter(n=>n=='BASE'||n in opener).map(n=>`<button data-l="${n}" aria-pressed="${n==layer}">${NAMES[n]}</button>`).join('');
+  $('say').innerHTML=msg;
+  const h=L[layer].map((k,i)=>[left(i),keyHTML(k,i)]),f=s=>h.filter(x=>x[0]==s).map(x=>x[1]).join('');
+  const a=document.activeElement?.dataset?.i;
+  $('case').innerHTML=`<div class="half">${f(true)}</div><div class="half">${f(false)}${kb=='Charybdis'?'<div class="ball">Trackball</div>':''}</div>`;
+  if(a)$('case').querySelector(`[data-i="${a}"]`)?.focus({preventScroll:true})}
+function how(n,i){return n=='BASE'?`Tap <b>${esc(nm(i))}</b>`:`Hold <b>${esc(nm(opener[n]))}</b> and tap <b>${esc(nm(i))}</b>`}
+function stop(){clearInterval(timer);timer=0;$('play').textContent='Play'}
+function tapKey(i){const k=L[layer][i];hits.clear();
+  if(layer!='BASE'&&i==opener[layer])return show('BASE');
+  if(layer=='BASE'&&k.go)return show(k.go);
+  if(k.abc)return show('BASE');
+  if(k.nil)return show(layer,[],[],`<b>${esc(nm(i))}</b> does nothing on the ${NAMES[layer]} layer.`);
+  show(layer,[],[i],layer=='BASE'?`Tap for <b>${esc(k.d)}</b>${k.mod?`, hold for <b>${k.mod}</b>`:''}.`:`${how(layer,i)}: <b>${esc(k.d)}</b>${k.s?` (sends ${esc(k.s)})`:''}.`)}
+// text -> keys
+const SH={'"':"'",'<':',','>':'.','?':'/'};
+function plan(c){let s=false,x=c;if(SH[c]){x=SH[c];s=true}else if(c!=c.toLowerCase()){x=c.toLowerCase();s=true}
+  const f=idx[x];if(!f)return null;const[n,i]=f;return{n,i,h:s?[L.BASE.findIndex((k,j)=>k.mod=='Shift'&&left(j)!=left(i))]:[]}}
+function press(c){const p=plan(c);hits.clear();
+  if(!p)return show('BASE',[],[],`<b>${esc(c)}</b> isn't on this layout.`);
+  show(p.n,p.h,[p.i],`${p.h.length?`Hold <b>${esc(nm(p.h[0]))}</b> as Shift and tap <b>${esc(nm(p.i))}</b>`:how(p.n,p.i)} for <b>${c==' '?'space':esc(c)}</b>.`)}
+const chars=()=>[...$('txt').value.normalize('NFC')];
+function chips(){$('chips').innerHTML=chars().map((c,j)=>`<button data-j="${j}" class="${j==step?'on':''}" aria-label="${c==' '?'space':esc(c)}">${c==' '?'␣':esc(c)}</button>`).join('')}
+function go(j){step=j;press(chars()[j]);chips()}
+function find(){const q=$('q').value.trim().toLowerCase(),r=[];
+  if(q)for(const n in L)if(n=='BASE'||n in opener)L[n].forEach((k,i)=>{if(!k.nil&&!k.abc&&k.d&&(k.d+' '+(k.s||'')+' '+k.l.replace(/-(?=[a-z])/,'')).toLowerCase().includes(q))r.push([n,i,k])});
+  $('res').innerHTML=r.map(([n,i,k])=>`<li><button data-n="${n}" data-i="${i}"><b>${esc(k.d)}</b><span>${how(n,i)}</span></button></li>`).join('')||`<li>${q?'No key does that. Try undo, click, volume or tab.':'Try undo, click, volume or tab.'}</li>`}
+const top_=()=>{const r=$('say').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)$('say').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id=='play'){if(timer)return stop();if(!chars().length)return;b.textContent='Pause';top_();if(step>=chars().length-1)step=-1;go(step+1);timer=setInterval(()=>step<chars().length-1?go(step+1):stop(),1100);return}
+  stop();
+  if(d.kb){load(d.kb);hits.clear();show(layer in opener?layer:'BASE');find()}
+  else if(d.l){hits.clear();show(d.l)}
+  else if(d.j){go(+d.j);top_()}
+  else if(d.n){const k=L[d.n][d.i];hits=new Set([d.n+d.i]);show(d.n,[],[+d.i],`${how(d.n,+d.i)}: <b>${esc(k.d)}</b>${k.s?` (sends ${esc(k.s)})`:''}.`);top_()}
+  else if(d.i)tapKey(+d.i)});
+$('q').addEventListener('input',find);$('txt').addEventListener('input',()=>{stop();step=-1;chips()});
+const KEYS={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Backspace:'Bksp',Escape:'Esc',Delete:'Del',Home:'Home',End:'End',PageUp:'PgUp',PageDown:'PgDn'};
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.ctrlKey||e.metaKey||(e.altKey&&!e.getModifierState('AltGraph'))||e.isComposing)return;
+  if(e.target.tagName=='BUTTON'&&/^( |Enter)$/.test(e.key))return;
+  if([...e.key].length==1){stop();press(e.key)}
+  else if(KEYS[e.key])for(const n of['BASE','NAV']){const i=L[n].findIndex(k=>k.l==KEYS[e.key]);if(i>=0){stop();hits.clear();show(n,[],[i],how(n,i)+` for <b>${esc(L[n][i].d)}</b>.`);break}}});
+function start(s){let k=s.kb;try{k=k||localStorage.kb}catch{}load(MAPS[k]?k:'Charybdis');if(s.q!=null)$('q').value=s.q;if(s.t!=null)$('txt').value=s.t;show(s.l in opener?s.l:'BASE');find();chips()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({kb,l:layer,q:$('q').value,t:$('txt').value}));
+start({});if(hot?.ready)hot.ready(d=>d&&d.kb&&start(d));else if(hot?.data?.kb)start(hot.data);
+}</script></body></html>
