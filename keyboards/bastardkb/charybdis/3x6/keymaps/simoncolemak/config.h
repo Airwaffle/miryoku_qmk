@@ -4,6 +4,8 @@
 // Tapping term for home row mods
 #define TAPPING_TERM 200
 #define PERMISSIVE_HOLD
+// Fast rolls type letters. Without this, overlapping home row keys become shortcuts (e.g. Ctrl+T)
+#define IGNORE_MOD_TAP_INTERRUPT
 
 // Default: WinCompose (Windows). Cycle with UC_NEXT: WinCompose → macOS → Linux
 #define UNICODE_SELECTED_MODES UNICODE_MODE_WINCOMPOSE, UNICODE_MODE_MACOS, UNICODE_MODE_LINUX

@@ -3,6 +3,8 @@
 // Note: Right side has only 2 thumb keys (trackball replaces the third)
 
 #include QMK_KEYBOARD_H
+#include "os_detection.h"
+#include "usb_device_state.h"
 
 // Layer definitions
 enum layers {
@@ -242,22 +244,22 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     ),
 
     /*
-     * MISC: Git & Navigation
+     * MISC: Git, Navigation & Unicode Mode
      * ╭──────┬──────┬──────┬──────┬──────┬──────╮       ╭──────┬──────┬──────┬──────┬──────┬──────╮
-     * │      │Stage │Unstag│      │      │      │       │      │      │      │      │      │      │
+     * │      │Stage │Unstag│GoLine│CmdPal│Termnl│       │      │      │      │      │      │UCNext│
      * ├──────┼──────┼──────┼──────┼──────┼──────┤       ├──────┼──────┼──────┼──────┼──────┼──────┤
-     * │      │      │      │      │      │      │       │      │      │      │      │      │      │
+     * │      │SideBr│Split │ZoomIn│ZoomOt│      │       │      │      │      │      │      │      │
      * ├──────┼──────┼──────┼──────┼──────┼──────┤       ├──────┼──────┼──────┼──────┼──────┼──────┤
-     * │      │      │      │      │      │      │       │      │      │      │      │      │      │
+     * │      │ Fold │Unfold│PeekDf│ Refs │GoDef │       │      │      │      │      │      │      │
      * ╰──────┴──────┴──────┴──────┴──────┴──────╯       ╰──────┴──────┴──────┴──────┴──────┴──────╯
      *                      ╭──────┬──────┬──────╮       ╭──────┬──────╮
      *                      │NavBk │NavFw │      │       │      │      │
      *                      ╰──────┴──────┴──────╯       ╰──────┴──────╯
      */
     [MISC] = LAYOUT(
-        U_NA, U_STG,   U_USG,   U_NA,    U_NA,    U_NA,               U_NA,    U_NA,    U_NA,    U_NA,    U_NA,    U_NA,
-        U_NA, U_NA,    U_NA,    U_NA,    U_NA,    U_NA,               U_NA,    U_NA,    U_NA,    U_NA,    U_NA,    U_NA,
-        U_NA, U_NA,    U_NA,    U_NA,    U_NA,    U_NA,               U_NA,    U_NA,    U_NA,    U_NA,    U_NA,    U_NA,
+        U_NA, U_STG,   U_USG,   C(KC_G), C(S(KC_P)), C(KC_GRV),       U_NA,    U_NA,    U_NA,    U_NA,    U_NA,    UC_NEXT,
+        U_NA, C(KC_B), C(KC_BSLS), C(KC_EQL), C(KC_MINS), U_NA,       U_NA,    U_NA,    U_NA,    U_NA,    U_NA,    U_NA,
+        U_NA, C(S(KC_LBRC)), C(S(KC_RBRC)), A(KC_F12), U_REF, U_INC,  U_NA,    U_NA,    U_NA,    U_NA,    U_NA,    U_NA,
                                          U_NAB,   U_NAF,   U_NA,       U_NA,    U_NA
     ),
 
@@ -304,7 +306,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     /*
      * EDIT: Editing & Clipboard
      * ╭──────┬──────┬──────┬──────┬──────┬──────╮       ╭──────┬──────┬──────┬──────┬──────┬──────╮
-     * │      │      │      │      │      │      │       │ BASE │ BASE │ BASE │ BASE │ BASE │ BASE │
+     * │      │SelNxt│CpyDn │LineUp│LineDn│DelLn │       │ BASE │ BASE │ BASE │ BASE │ BASE │ BASE │
      * ├──────┼──────┼──────┼──────┼──────┼──────┤       ├──────┼──────┼──────┼──────┼──────┼──────┤
      * │      │SelAll│AdvFnd│ Find │SrchFl│Replce│       │ BASE │ BASE │ BASE │ BASE │ BASE │ BASE │
      * ├──────┼──────┼──────┼──────┼──────┼──────┤       ├──────┼──────┼──────┼──────┼──────┼──────┤
@@ -315,7 +317,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
      *                      ╰──────┴──────┴──────╯       ╰──────┴──────╯
      */
     [EDIT] = LAYOUT(
-        U_NA, U_NA,    U_NA,    U_NA,    U_NA,    U_NA,               TO(BASE), TO(BASE), TO(BASE), TO(BASE), TO(BASE), TO(BASE),
+        U_NA, C(KC_D), S(A(KC_DOWN)), A(KC_UP), A(KC_DOWN), C(S(KC_K)), TO(BASE), TO(BASE), TO(BASE), TO(BASE), TO(BASE), TO(BASE),
         U_NA, C(KC_A), U_AFD,   U_FND,   U_FIL,   U_RPLC,             TO(BASE), TO(BASE), TO(BASE), TO(BASE), TO(BASE), TO(BASE),
         U_NA, U_CPY,   U_CUT,   U_PST,   U_COM,   U_FOR,              TO(BASE), TO(BASE), TO(BASE), TO(BASE), TO(BASE), TO(BASE),
                                          U_UND,   U_RDO,   U_SAV,      U_SAVA,  TO(BASE)
@@ -343,10 +345,102 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 };
 // clang-format on
 
-// Unicode input mode can be cycled at runtime with UC_NEXT / UC_PREV
-// Modes: macOS, WinCompose, Linux (set in config.h)
+// The unicode input mode follows the detected OS each time the keyboard is connected.
+// UC_NEXT (MISC + top right) overrides it until the next connection.
+// Modes: WinCompose, macOS, Linux (set in config.h)
+
+// The guess can change while the host is still asking questions, so wait for it to settle
+#define OS_GUESS_SETTLE_MS 250
+
+static bool main_loop_running = false;
+
+static void apply_detected_os(os_variant_t os) {
+    uint8_t mode;
+    switch (os) {
+        case OS_LINUX:
+            mode = UNICODE_MODE_LINUX;
+            break;
+        case OS_WINDOWS:
+            mode = UNICODE_MODE_WINCOMPOSE;
+            break;
+        case OS_MACOS:
+            mode = UNICODE_MODE_MACOS;
+            break;
+        default:
+            return;  // Not sure: keep the last used mode
+    }
+    // Cycle rather than set, so UC_NEXT continues from the right place
+    for (uint8_t i = 0; i < 3 && get_unicode_input_mode() != mode; i++) {
+        cycle_unicode_input_mode(1);
+    }
+}
+
+// Unicode characters are typed as a sequence, so the host can't repeat them.
+// Repeat them here instead while the key is held.
+#define UNICODE_REPEAT_DELAY_MS 500
+#define UNICODE_REPEAT_INTERVAL_MS 50
+
+static uint16_t repeat_keycode = KC_NO;
+static uint32_t repeat_timer   = 0;
+static uint16_t repeat_wait    = 0;
+
+// The first character is typed by QMK itself; this only starts and stops the repeat
+static void track_unicode_repeat(uint16_t keycode, keyrecord_t *record) {
+    if (record->event.pressed) {
+        // Any other key press ends the repeat, like on a normal keyboard
+        bool is_unicode = keycode >= QK_UNICODEMAP && keycode <= QK_UNICODEMAP_PAIR_MAX;
+        repeat_keycode  = is_unicode ? keycode : KC_NO;
+        repeat_timer    = timer_read32();
+        repeat_wait     = UNICODE_REPEAT_DELAY_MS;
+    } else if (keycode == repeat_keycode) {
+        repeat_keycode = KC_NO;
+    }
+}
+
+static void unicode_repeat_task(void) {
+    if (repeat_keycode == KC_NO || timer_elapsed32(repeat_timer) < repeat_wait) {
+        return;
+    }
+    // Pause while a tap-hold key may still be undecided
+    if (last_matrix_activity_elapsed() < TAPPING_TERM) {
+        return;
+    }
+    register_unicode(pgm_read_dword(unicode_map + unicodemap_index(repeat_keycode)));
+    repeat_timer = timer_read32();
+    repeat_wait  = UNICODE_REPEAT_INTERVAL_MS;
+}
+
+void housekeeping_task_user(void) {
+    unicode_repeat_task();
+
+    static os_variant_t last_guess = OS_UNSURE;
+    static uint32_t     changed_at = 0;
+    static bool         pending    = false;
+
+    main_loop_running = true;
+
+    os_variant_t guess = detected_host_os();
+    if (guess != last_guess) {
+        last_guess = guess;
+        changed_at = timer_read32();
+        pending    = true;
+    } else if (pending && timer_elapsed32(changed_at) >= OS_GUESS_SETTLE_MS) {
+        pending = false;
+        apply_detected_os(guess);
+    }
+}
+
+// Start a fresh guess when the host resets the connection (reboot, KVM, powered hub).
+// USB events queued during startup are handled late, so ignore those: the first guess
+// starts from zero anyway.
+void notify_usb_device_state_change_user(enum usb_device_state state) {
+    if (main_loop_running && state == USB_DEVICE_STATE_INIT) {
+        erase_wlength_data();
+    }
+}
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    track_unicode_repeat(keycode, record);
     switch (keycode) {
         case U_SAVA:
             if (record->event.pressed) {

@@ -61,7 +61,9 @@ qmk setup -H .
 
 The firmware defaults to `UNICODE_MODE_WINCOMPOSE`. Install [WinCompose](https://github.com/samhocevar/wincompose/releases/latest) (free, one-time) and the Swedish keys will work out of the box. No configuration needed beyond running it.
 
-On macOS or Linux, press `UC_NEXT` (MISC layer, middle thumb row) to cycle to the right unicode mode for your OS.
+All three keymaps detect the OS each time the keyboard is connected and pick the unicode mode themselves. This is a best guess: if it is wrong, hold MISC (top-left key) and tap the top-right key (Å) to step through WinCompose → macOS → Linux → WinCompose. That choice lasts until the next connection. If the OS can't be recognised, the last used mode is kept. Holding å, ä or ö repeats it.
+
+Each OS also needs its own setup: WinCompose running on Windows, IBus running on Linux, and the "Unicode Hex Input" keyboard layout on macOS.
 
 #### Flashing on Windows
 
